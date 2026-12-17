@@ -4,8 +4,11 @@ Each function counts decimal places and builds num/den from integers.
 No float intermediate at any stage.
 """
 
-from vdr.core import VDR
+import sys
+if hasattr(sys, "set_int_max_str_digits"):
+    sys.set_int_max_str_digits(10000)
 
+from vdr.core import VDR
 
 def parse_decimal(s: str) -> VDR:
     """Convert a decimal string to VDR.
