@@ -102,8 +102,9 @@ Validated across **921 tests in 38 mathematical and computational domains** with
 13. [Honest Boundaries](#honest-boundaries)
 14. [Float Comparison Table](#float-comparison-table)
 15. [Validation Summary](#validation-summary)
-16. [API Quick Reference](#api-quick-reference)
-17. [Example: Toy LLM](#example-toy-llm)
+16. [Built-in Physical Constants and Data](#built-in-physical-constants-and-data)
+17. [API Quick Reference](#api-quick-reference)
+18. [Example: Toy LLM](#example-toy-llm)
 
 ---
 
@@ -1388,6 +1389,114 @@ set_default(bits=3322)   # 1000 digits
 All 18 failures traced to test-design errors (wrong expected values, too-tight thresholds, normalization presentation, precision frame mismatches). Zero VDR computation errors.
 
 The system remains falsifiable: any test producing an incorrect exact rational from correct inputs would falsify VDR. 921 tests have not produced one.
+
+---
+
+## Built-in Physical Constants and Data
+
+vdr-math ships with a versioned dataset of ~630 physical constants, all stored as exact VDR rationals. Sources include CODATA 2022, PDG 2024, Planck 2018, LEP EWWG, FLAG lattice QCD, and Laporta master integrals at 4926-digit precision.
+
+### Quick access
+
+```python
+from vdr.data import v, u, node, search
+
+# Get a value directly
+c = v("si_speed_of_light")              # VDR(299792458, 1)
+alpha = v("coupling_alpha_em")          # VDR(1000000000, 137035999177)
+pi = v("geom_pi")                       # Q335 pi, 100-digit exact fraction
+
+# Value with uncertainty
+val, unc = u("coupling_alpha_inv_rb_recoil")  # (VDR, VDR)
+
+# Full metadata: source, unit, provenance level, uncertainty, notes
+n = node("mass_electron")
+n.source    # "CODATA 2022"
+n.unit      # "MeV"
+n.level     # 2 (measured)
+
+# Search by substring
+search("pion")    # [mass_pion_charged, mass_pion_neutral]
+search("alpha")   # all nodes containing "alpha"
+
+# Filter by topic, tag, or provenance level
+from vdr.data import load
+ds = load()
+ds.topic("qed")          # all QED nodes
+ds.tagged("measured")     # all measured values
+ds.level(0)               # exact definitions only
+```
+
+### Browse all data from the command line
+
+After `pip install vdr-math`, browse the full dataset:
+
+```bash
+# Show all ~630 values grouped by module
+python -m vdr.data.data_search
+
+# Filter by text
+python -m vdr.data.data_search alpha
+python -m vdr.data.data_search pion
+python -m vdr.data.data_search planck
+
+# Show one module
+python -m vdr.data.data_search --module q335
+python -m vdr.data.data_search --module coupling
+
+# Filter by provenance level (0=exact, 1=theoretical, 2=measured, 3=derived)
+python -m vdr.data.data_search --level 0
+python -m vdr.data.data_search --level 2
+
+# Filter by tag
+python -m vdr.data.data_search --tag QED
+python -m vdr.data.data_search --tag Koide
+```
+
+### Dataset contents
+
+The dataset version `2026_00` contains 37 modules:
+
+| Module | Nodes | Contents |
+|--------|-------|----------|
+| `si` | 12 | SI 2019 defining constants (c, h, e, k_B, N_A, ...) |
+| `q335` | 31 | Q335 transcendental basis (π, e, ln2, √2-√7, ζ(2)-ζ(9), Li₄-Li₇, ...) |
+| `mass_lepton` | 6 | Electron, muon, tau, proton masses |
+| `mass_quark` | 5 | u, d, s, c, b quark masses (MS-bar) |
+| `mass_boson` | 5 | Z, W, Higgs, top masses and Z width |
+| `mass_hadron` | 14 | Baryons and mesons (Λ, Σ, Ξ, Ω, ρ, K*, φ, η, D, Υ) |
+| `mass_nuclear` | 12 | Neutron, pions, kaons, deuteron, He-4, SEMF coefficients |
+| `coupling` | 8 | α, α_s, sin²θ_W, G_F, a_e, a_μ |
+| `alpha` | 4 | Independent α⁻¹ from Cs/Rb recoil and CODATA |
+| `ckm` | 10 | CKM angles, V_ud/V_us/V_ub, first-row unitarity |
+| `qed_coefficients` | 19 | A₁-A₅ coefficients with full rational decomposition |
+| `qed_laporta` | 8 | 4926-digit master integrals (lazy-parsed) |
+| `qed_electron` | 8 | Electron g-2 corrections (mass-dep, hadronic, EW) |
+| `qed_muon` | 9 | Muon g-2 corrections |
+| `electroweak` | 20 | Radiative corrections, Z partial widths, LEP observables |
+| `group_theory` | 11 | SU(N) Casimirs, Dynkin indices, normalizations |
+| `representations` | 40 | SM fermion quantum numbers and beta shifts |
+| `beta_sm` | 16 | SM beta coefficients and two-loop b_ij matrix |
+| `beta_cd` | 22 | Cabibbo Doublet shifts and two-loop Δb_ij |
+| `gap_ratios` | 8 | Unification gap ratios (SM, CD, MSSM, measured) |
+| `gut` | 17 | GUT couplings, CD mass bounds, proton decay, confinement |
+| `whatif` | 15 | Five VL candidates tested for unification |
+| `cosmology` | 20 | H₀ (5 experiments), Ω parameters, dark energy |
+| `bbn` | 18 | CMB, primordial abundances, N_eff, fitting coefficients |
+| `gr` | 28 | GR tests: Pound-Rebka, GPS, Cassini, Hulse-Taylor, Mercury |
+| `observational` | 48 | Dwarf spheroidal galaxy catalog (11 galaxies) |
+| `engineering` | 55 | Wire, optics, audio, semiconductor, RF, geodesy |
+| `atomic` | 8 | Rydberg, Bohr radius, hydrogen 1S-2S, Lamb shift |
+| `ratios` | 10 | Mass ratios and lattice QCD quark ratios |
+| `koide` | 4 | Koide relation parameters |
+| `cd_mixing` | 3 | BSM mixing angles θ₁₄, θ₂₄, θ₃₄ |
+| `integer_pool` | 11 | Named structural integers from beta algebra |
+| `metric` | 6 | L1/L2/L∞ circumferences and conversion factors |
+| `math_constants` | 7 | Reference polylogarithm digits and PSLQ config |
+| `test` | 6 | Clock experiment targets and WEP bounds |
+| `config` | 2 | Numerical integration parameters |
+
+For complete documentation of every value, see [docs/data_reference.md](docs/data_reference.md).
 
 ---
 
