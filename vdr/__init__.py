@@ -30,7 +30,7 @@ from vdr import fn as _fn
 _active.install()
 _fn.install()
 
-__version__ = "0.1.0"
+__version__ = "0.1.10"
 
 __all__ = [
     "VDR",

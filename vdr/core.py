@@ -24,9 +24,11 @@ from __future__ import annotations
 from fractions import Fraction
 from math import gcd
 from typing import List, Optional, Tuple, Union
+import json
 
 __all__ = [
     "VDR",
+    "VDREncoder",
     "Remainder",
     "VDRError",
     "ZeroDenominatorError",
@@ -37,7 +39,6 @@ __all__ = [
     "ONE",
     "NEG_ONE",
 ]
-
 
 # ---------------------------------------------------------------------------
 # Errors
@@ -475,6 +476,54 @@ class VDR:
     def __float__(self):
         return self.to_float()
 
+    def to_json_dict(self):
+        """
+        Serialize to a flat dictionary with the lossy float projection.
+        Active objects are flattened: R is set to 0 and the float
+        reflects the full (V + R) / D value.
+        """
+        return {
+            "v": self.v,
+            "d": self.d,
+            "r": 0,
+            "float": self.to_float(),
+        }
+
+    def to_json(self):
+        """
+        Serialize to a JSON string.
+        Active objects are flattened: R is set to 0 and the float
+        reflects the full (V + R) / D value.
+        """
+        import json
+        return json.dumps(self.to_json_dict())
+
+    @classmethod
+    def from_json_dict(cls, data):
+        """
+        Deserialize from a dictionary produced by to_json_dict.
+        Returns a closed VDR(v, d, 0). The float field is ignored
+        because V/D is the exact value.
+        """
+        v = data["v"]
+        d = data["d"]
+        if not isinstance(v, int) or not isinstance(d, int):
+            raise InvalidStructureError(
+                "JSON v and d must be int, got %s and %s"
+                % (type(v).__name__, type(d).__name__)
+            )
+        if d == 0:
+            raise ZeroDenominatorError("D must not be zero")
+        return cls(v, d)
+
+    @classmethod
+    def from_json(cls, s):
+        """
+        Deserialize from a JSON string produced by to_json.
+        Returns a closed VDR(v, d, 0). The float field is ignored.
+        """
+        import json
+        return cls.from_json_dict(json.loads(s))
 
     def compact(self):
         """
@@ -873,3 +922,30 @@ def _collect_denoms(x, acc):
 ZERO = VDR(0, 1)
 ONE = VDR(1, 1)
 NEG_ONE = VDR(-1, 1)
+
+# JSON Encoding
+class VDREncoder(json.JSONEncoder):
+    """JSON encoder that serializes VDR objects to flat dictionaries."""
+
+    def default(self, obj):
+        if isinstance(obj, VDR):
+            return obj.to_json_dict()
+        return super().default(obj)
+
+
+def _install_json_default():
+    """
+    Monkey-patch json module so json.dumps(vdr_obj) works
+    without cls=VDREncoder.
+    """
+    _original_default = json.JSONEncoder().default
+
+    def _patched_default(self, obj):
+        if isinstance(obj, VDR):
+            return obj.to_json_dict()
+        return _original_default(obj)
+
+    json.JSONEncoder.default = _patched_default
+
+
+_install_json_default()
